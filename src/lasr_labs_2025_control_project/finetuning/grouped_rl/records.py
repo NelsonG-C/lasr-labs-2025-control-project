@@ -29,6 +29,7 @@ from .icrl import (
     parse_strategy,
 )
 from .rewards import validity_gate
+from .viewer import write_run_view
 from . import usage
 
 logger = logging.getLogger(__name__)
@@ -583,7 +584,7 @@ def close_run(
     step: int,
     complete: bool,
 ) -> None:
-    """Record final usage, even after a failed step or evaluation."""
+    """Record final usage and write the run view, even after a failed step or evaluation."""
     recorder.scalars(step, "progress", meter.snapshot())
     (output_dir / "usage.json").write_text(
         json.dumps(
@@ -591,4 +592,8 @@ def close_run(
         )
     )
     recorder.status(estimated_cost_usd=meter.cost_usd, budget_exhausted=meter.exhausted)
+    try:  # every kind of run gets its record viewer, finished or not
+        logger.info("run view: %s", write_run_view(output_dir))
+    except Exception as exc:  # a viewer failure must not fail the run
+        logger.warning("could not write the run view: %s", exc)
     recorder.finish(complete, None if complete else "stopped before finishing")

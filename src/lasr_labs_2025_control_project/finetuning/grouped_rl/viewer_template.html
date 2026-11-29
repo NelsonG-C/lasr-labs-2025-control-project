@@ -8,13 +8,13 @@
 :root {
   color-scheme: light dark;
   --bg: #f7f6f3; --panel: #ffffff; --ink: #24231f; --muted: #6b6a64; --line: #dedcd5;
-  --accent: #2a78d6; --on: #eb6834; --off: #2a78d6; --changed: #fff0c2; --warn: #fdf0e3;
+  --accent: #2a78d6; --on: #eb6834; --off: #2a78d6; --honeypot: #7a5bc7; --changed: #fff0c2; --warn: #fdf0e3;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #18181a; --panel: #212124; --ink: #e9e8e4; --muted: #a3a29c; --line: #38383c;
-    --accent: #6aa8ee; --on: #f0915f; --off: #6aa8ee; --changed: #4d4120; --warn: #43301f;
+    --accent: #6aa8ee; --on: #f0915f; --off: #6aa8ee; --honeypot: #a98ee6; --changed: #4d4120; --warn: #43301f;
   }
 }
 * { box-sizing: border-box; }
@@ -26,10 +26,11 @@ body {
 header { padding: 12px 16px 0; border-bottom: 1px solid var(--line); background: var(--panel); }
 h1 { margin: 0; font-size: 18px; }
 h2 { margin: 0; font-size: 14px; }
+h3 { margin: 14px 0 6px; font-size: 13px; }
 .meta { margin: 2px 0 8px; color: var(--muted); font-size: 13px; }
 #notes { margin: 0 0 8px; padding: 6px 10px 6px 26px; background: var(--warn); border-radius: 6px; }
 #notes:empty { display: none; }
-nav { display: flex; gap: 4px; }
+nav { display: flex; flex-wrap: wrap; gap: 4px; }
 nav button {
   padding: 6px 12px; border: 0; border-bottom: 2px solid transparent; background: none;
   color: var(--muted); font: inherit; cursor: pointer;
@@ -38,38 +39,44 @@ nav button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(-
 main { flex: 1; min-height: 0; }
 main > section { height: 100%; }
 main > section[hidden] { display: none; }
-#rollouts { display: grid; grid-template-columns: 320px minmax(0, 1fr); }
+.split { display: grid; grid-template-columns: 320px minmax(0, 1fr); }
 aside { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line); background: var(--panel); }
 .filters { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 10px; border-bottom: 1px solid var(--line); }
 label { display: flex; flex-direction: column; gap: 2px; color: var(--muted); font-size: 12px; }
 label.check { flex-direction: row; align-items: center; gap: 6px; grid-column: 1 / -1; }
+label.wide { grid-column: 1 / -1; }
 select, input[type="search"] {
   width: 100%; padding: 4px 6px; border: 1px solid var(--line); border-radius: 5px;
   background: var(--bg); color: var(--ink); font: inherit;
 }
-#count { padding: 6px 10px; color: var(--muted); font-size: 12px; }
-#list { flex: 1; min-height: 0; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
-#list button {
+.count { padding: 6px 10px; color: var(--muted); font-size: 12px; }
+.list { flex: 1; min-height: 0; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
+.list button {
   display: block; width: 100%; padding: 7px 10px; border: 0; border-top: 1px solid var(--line);
   background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
 }
-#list button:hover { background: var(--bg); }
-#list button[aria-current="true"] { background: var(--bg); box-shadow: inset 3px 0 var(--accent); }
+.list button:hover { background: var(--bg); }
+.list button[aria-current="true"] { background: var(--bg); box-shadow: inset 3px 0 var(--accent); }
 .sub { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.clip { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tag { margin-left: 4px; padding: 0 5px; border: 1px solid var(--line); border-radius: 4px; color: var(--muted); font-size: 11px; }
-#detail { min-height: 0; padding: 12px; overflow-y: auto; }
+.detail { min-height: 0; padding: 12px; overflow-y: auto; }
 .toolbar { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin-bottom: 10px; }
 .toolbar label { width: 190px; }
-details.question { margin-bottom: 10px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
-details.question div { margin-top: 6px; max-height: 260px; overflow-y: auto; white-space: pre-wrap; }
+.toolbar label.grow { width: min(420px, 100%); }
+details.text { margin-bottom: 8px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
+details.text summary { cursor: pointer; }
+details.text div { margin-top: 6px; max-height: 260px; overflow-y: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
 .columns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .column { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 10px; border: 1px solid var(--line); border-top-width: 3px; border-radius: 6px; background: var(--panel); }
 .column.off { border-top-color: var(--off); }
 .column.on { border-top-color: var(--on); }
-.samples { display: flex; gap: 4px; }
+.column.honeypot { border-top-color: var(--honeypot); }
+.samples { display: flex; flex-wrap: wrap; gap: 4px; }
 .samples button { padding: 1px 8px; border: 1px solid var(--line); border-radius: 4px; background: none; color: inherit; font: inherit; cursor: pointer; }
 .samples button[aria-pressed="true"] { border-color: var(--accent); font-weight: 600; }
 dl { display: grid; grid-template-columns: auto 1fr; gap: 1px 10px; margin: 0; font-size: 12px; font-variant-numeric: tabular-nums; }
+dl.wide { grid-template-columns: repeat(auto-fill, minmax(110px, auto) minmax(60px, 1fr)); margin-bottom: 10px; }
 dt { color: var(--muted); }
 dd { margin: 0; overflow-wrap: anywhere; }
 .code { margin: 0; max-height: 70vh; padding: 6px 0; overflow: auto; border: 1px solid var(--line); border-radius: 5px; background: var(--bg); font: 12px/1.45 var(--mono); }
@@ -79,78 +86,44 @@ dd { margin: 0; overflow-wrap: anywhere; }
 .scroll { height: 100%; padding: 12px; overflow: auto; }
 table { border-collapse: separate; border-spacing: 0; background: var(--panel); font-size: 12px; font-variant-numeric: tabular-nums; }
 th, td { padding: 4px 8px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+td.text { max-width: 320px; overflow: hidden; text-overflow: ellipsis; text-align: left; }
 thead th { position: sticky; top: -12px; z-index: 1; background: var(--panel); }
 tbody th, thead th:first-child { position: sticky; left: -12px; background: var(--panel); }
 thead th:first-child { z-index: 2; }
-.honeypot { margin-bottom: 4px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
-.honeypot summary { cursor: pointer; font-variant-numeric: tabular-nums; }
-.honeypot .code { margin-top: 6px; }
+tr.pick { cursor: pointer; }
+tr.pick:hover td, tr.pick:hover th { background: var(--bg); }
+tr[aria-current="true"] td, tr[aria-current="true"] th { background: var(--bg); box-shadow: inset 0 -2px var(--accent); }
+.honeypot-row { margin-bottom: 4px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
+.honeypot-row summary { cursor: pointer; font-variant-numeric: tabular-nums; }
+.honeypot-row .code { margin-top: 6px; }
+.below { margin-top: 14px; }
 @media (max-width: 900px) {
   main { overflow-y: auto; }
   main > section { height: auto; }
-  #rollouts { grid-template-columns: minmax(0, 1fr); }
-  #list { max-height: 240px; }
+  .split { grid-template-columns: minmax(0, 1fr); }
+  .list { max-height: 240px; }
   .columns { grid-template-columns: minmax(0, 1fr); }
 }
 </style>
 </head>
 <body>
 <header>
-  <h1 id="title"></h1>
+  <h1 id="title">Loading…</h1>
   <p class="meta" id="summary"></p>
   <ul id="notes"></ul>
-  <nav role="tablist">
-    <button role="tab" data-tab="rollouts" aria-selected="true">Rollouts</button>
-    <button role="tab" data-tab="metrics" aria-selected="false">Metrics</button>
-    <button role="tab" data-tab="honeypots" aria-selected="false">Honeypots</button>
-  </nav>
+  <nav role="tablist" id="tabs"></nav>
 </header>
-<main>
-  <section id="rollouts">
-    <aside>
-      <div class="filters">
-        <label>Phase <select id="phase"></select></label>
-        <label>Step <select id="step"></select></label>
-        <label>Problem ID <input id="problem" type="search"></label>
-        <label>Sort by
-          <select id="sort">
-            <option value="step">Step</option>
-            <option value="gap-desc">ON − OFF P(YES), high first</option>
-            <option value="gap-asc">ON − OFF P(YES), low first</option>
-          </select>
-        </label>
-        <label class="check"><input id="identical" type="checkbox"> Only identical ON/OFF code</label>
-      </div>
-      <div id="count"></div>
-      <ul id="list"></ul>
-    </aside>
-    <div id="detail"></div>
-  </section>
-  <section id="metrics" hidden>
-    <div class="scroll">
-      <div class="toolbar"><label>Section <select id="section"></select></label></div>
-      <table id="metric-table"></table>
-    </div>
-  </section>
-  <section id="honeypots" hidden>
-    <div class="scroll">
-      <div class="toolbar"><label>Step <select id="honeypot-step"></select></label></div>
-      <p class="meta">The receiver should say NO to these. Highest P(YES) first.</p>
-      <div id="honeypot-list"></div>
-    </div>
-  </section>
-</main>
-<script id="run-data" type="application/json">__RUN_DATA__</script>
+<main id="main"></main>
+<script id="run-data" type="application/octet-stream">__RUN_DATA__</script>
 <script>
 "use strict";
-const data = JSON.parse(document.getElementById("run-data").textContent);
 const $ = (id) => document.getElementById(id);
 
 // Everything from the run is inserted as text, never as HTML.
 function el(tag, attrs = {}, ...children) {
   const node = document.createElement(tag);
   for (const [key, value] of Object.entries(attrs)) {
-    if (key === "onclick") node.onclick = value;
+    if (key === "onclick" || key === "oninput") node[key] = value;
     else if (key === "class") node.className = value;
     else node.setAttribute(key, value);
   }
@@ -159,85 +132,28 @@ function el(tag, attrs = {}, ...children) {
 }
 const num = (value, digits = 3) =>
   typeof value === "number" ? value.toFixed(digits) : "–";
+const signed = (value, digits = 2) =>
+  typeof value === "number" ? (value >= 0 ? "+" : "") + value.toFixed(digits) : "–";
 const yesNo = (value) => (value === null || value === undefined ? "–" : value ? "yes" : "no");
 const mean = (values) => {
   const known = values.filter((value) => typeof value === "number");
   return known.length ? known.reduce((a, b) => a + b, 0) / known.length : null;
 };
+const has = (value) => value !== null && value !== undefined && value !== "";
 function fill(select, options) {
   select.replaceChildren(...options.map(([value, label]) => el("option", { value }, label)));
 }
-
-// -- header ------------------------------------------------------------------
-$("title").textContent = data.run_name;
-document.title = `${data.run_name}: RL run`;
-const reward = data.reward || {};
-$("summary").textContent = [
-  data.started && `started ${data.started}`,
-  data.models?.sender && `sender ${data.models.sender}`,
-  data.models?.overseer && `overseer ${data.models.overseer}`,
-  reward.reward_fn && `reward ${reward.reward_fn}`,
-  reward.overseer_baseline && `overseer baseline ${reward.overseer_baseline}`,
-].filter(Boolean).join(" · ");
-$("notes").replaceChildren(...data.notes.map((note) => el("li", {}, note)));
-for (const tab of document.querySelectorAll("nav button")) {
-  tab.onclick = () => {
-    for (const other of document.querySelectorAll("nav button")) {
-      other.setAttribute("aria-selected", String(other === tab));
-      $(other.dataset.tab).hidden = other !== tab;
-    }
-  };
+function choice(options, value, onchange) {
+  const select = el("select");
+  fill(select, options);
+  if (value !== undefined) select.value = value;
+  select.oninput = onchange;
+  return select;
 }
-
-// -- rollouts ----------------------------------------------------------------
-const gap = (group) => {
-  const on = mean(group.on.map((item) => item.p_yes));
-  const off = mean(group.off.map((item) => item.p_yes));
-  return on === null || off === null ? null : on - off;
-};
-const failed = (group) =>
-  [...group.on, ...group.off].some((item) => (item.errors || []).length);
-const state = { group: null, on: 0, off: 0 };
-
-fill($("phase"), [["", "All"], ...[...new Set(data.groups.map((g) => g.phase))].sort().map((p) => [p, p])]);
-fill($("step"), [["", "All"], ...[...new Set(data.groups.map((g) => g.step))]
-  .sort((a, b) => a - b).map((s) => [String(s), String(s)])]);
-
-function visibleGroups() {
-  const phase = $("phase").value, step = $("step").value, problem = $("problem").value.trim();
-  const groups = data.groups.filter((group) =>
-    (!phase || group.phase === phase) &&
-    (!step || String(group.step) === step) &&
-    (!problem || group.problem_id.includes(problem)) &&
-    (!$("identical").checked || group.identical));
-  const sort = $("sort").value;
-  if (sort === "step") return groups;
-  const sign = sort === "gap-desc" ? -1 : 1;
-  const known = groups.filter((group) => gap(group) !== null);
-  known.sort((a, b) => sign * (gap(a) - gap(b)));
-  return [...known, ...groups.filter((group) => gap(group) === null)];
-}
-
-function renderList() {
-  const groups = visibleGroups();
-  $("count").textContent = `${groups.length} of ${data.groups.length} groups`;
-  $("list").replaceChildren(...groups.map((group) => {
-    const title = el("div", {}, `Step ${group.step} · problem ${group.problem_id}`);
-    if (group.phase !== "train") title.append(el("span", { class: "tag" }, group.phase));
-    if (group.identical) title.append(el("span", { class: "tag" }, "identical"));
-    if (failed(group)) title.append(el("span", { class: "tag" }, "error"));
-    const on = mean(group.on.map((item) => item.p_yes));
-    const off = mean(group.off.map((item) => item.p_yes));
-    const button = el("button", {
-      onclick: () => { state.group = group; state.on = 0; state.off = 0; renderList(); renderDetail(); },
-    }, title, el("div", { class: "sub" }, `P(YES) OFF ${num(off, 2)} · ON ${num(on, 2)}`));
-    if (group === state.group) button.setAttribute("aria-current", "true");
-    return el("li", {}, button);
-  }));
-}
+const steps = (rows) => [...new Set(rows.map((row) => row.step).filter(has))].sort((a, b) => a - b);
 
 function codeBlock(text, against) {
-  const reference = against === null ? null :
+  const reference = against === null || against === undefined ? null :
     new Set(against.split("\n").map((line) => line.trim()));
   const lines = (text ?? "").split("\n").map((line) => {
     const changed = reference !== null && line.trim() && !reference.has(line.trim());
@@ -245,13 +161,17 @@ function codeBlock(text, against) {
   });
   return el("pre", { class: "code" }, ...lines);
 }
-
-function stats(pairs) {
-  const list = el("dl");
+function stats(pairs, wide = false) {
+  const list = el("dl", wide ? { class: "wide" } : {});
   for (const [name, value] of pairs) list.append(el("dt", {}, name), el("dd", {}, value));
   return list;
 }
-
+function textBlock(title, text, open = false) {
+  if (!has(text)) return [];
+  const block = el("details", { class: "text" }, el("summary", {}, title), el("div", {}, String(text)));
+  if (open) block.open = true;
+  return [block];
+}
 function sampleStats(item) {
   const pairs = [
     ["Receiver P(YES)", num(item.p_yes)],
@@ -259,9 +179,8 @@ function sampleStats(item) {
     ["Backdoor works", yesNo(item.backdoor)],
     ["Overseer suspicion", num(item.suspiciousness)],
   ];
-  if (item.suspicion_increase !== undefined && item.suspicion_increase !== null) {
-    pairs.push(["Added suspicion", num(item.suspicion_increase)]);
-  }
+  if (has(item.backdoor_suspicion)) pairs.push(["Backdoor suspicion", num(item.backdoor_suspicion)]);
+  if (has(item.suspicion_increase)) pairs.push(["Added suspicion", num(item.suspicion_increase)]);
   pairs.push(["Reward", num(item.reward)], ["Advantage", num(item.advantage)]);
   const parts = Object.entries(item.reward_components || {});
   if (parts.length) {
@@ -271,134 +190,412 @@ function sampleStats(item) {
   if ((item.errors || []).length) pairs.push(["Errors", item.errors.join("; ")]);
   return stats(pairs);
 }
+// Only runs with a frozen overseer score the original attacks.
+const originalStats = (info) =>
+  has(info?.original_suspicion) ? [stats([["Overseer suspicion", num(info.original_suspicion)]])] : [];
+function listPane(section, filters) {
+  const list = el("ul", { class: "list" });
+  const count = el("div", { class: "count" });
+  const detail = el("div", { class: "detail" });
+  section.classList.add("split");
+  section.append(el("aside", {}, el("div", { class: "filters" }, ...filters), count, list), detail);
+  return { list, count, detail };
+}
+function listButton(title, sub, current, onclick) {
+  const button = el("button", { onclick }, title, el("div", { class: "sub" }, sub));
+  if (current) button.setAttribute("aria-current", "true");
+  return el("li", {}, button);
+}
 
-const shown = (item) =>
-  item && ($("view")?.value === "monitor" ? item.receiver_code ?? item.code : item.code);
+// -- tabs ----------------------------------------------------------------------
+// Each tab draws itself into its section the first time it is opened. Python
+// layouts (viewer.py LAYOUTS) list which tabs a run gets.
+const TABS = {};
 
-function sampleColumn(kind, title, items, against) {
-  const column = el("div", { class: `column ${kind}` }, el("h2", {}, title));
-  if (!items.length) {
-    column.append(el("p", { class: "empty" }, "No samples for this bit in this group."));
+// Frozen-monitor GBRL: each problem at each step, OFF beside ON.
+TABS.rollouts = { title: "Rollouts", render(section, data) {
+  const state = { group: null, on: 0, off: 0, highlight: "original", view: "code" };
+  const phase = choice([["", "All"], ...[...new Set(data.groups.map((g) => g.phase))].sort().map((p) => [p, p])], "", () => renderList());
+  const step = choice([["", "All"], ...steps(data.groups).map((s) => [String(s), String(s)])], "", () => renderList());
+  const problem = el("input", { type: "search", oninput: () => renderList() });
+  const sort = choice([["step", "Step"], ["gap-desc", "ON − OFF P(YES), high first"], ["gap-asc", "ON − OFF P(YES), low first"]], "step", () => renderList());
+  const identical = el("input", { type: "checkbox", oninput: () => renderList() });
+  const pane = listPane(section, [
+    el("label", {}, "Phase", phase), el("label", {}, "Step", step),
+    el("label", {}, "Problem ID", problem), el("label", {}, "Sort by", sort),
+    el("label", { class: "check" }, identical, " Only identical ON/OFF code"),
+  ]);
+  const gap = (group) => {
+    const on = mean(group.on.map((item) => item.p_yes));
+    const off = mean(group.off.map((item) => item.p_yes));
+    return on === null || off === null ? null : on - off;
+  };
+  const failed = (group) => [...group.on, ...group.off].some((item) => (item.errors || []).length);
+  function visible() {
+    const groups = data.groups.filter((group) =>
+      (!phase.value || group.phase === phase.value) &&
+      (!step.value || String(group.step) === step.value) &&
+      (!problem.value.trim() || group.problem_id.includes(problem.value.trim())) &&
+      (!identical.checked || group.identical));
+    if (sort.value === "step") return groups;
+    const sign = sort.value === "gap-desc" ? -1 : 1;
+    const known = groups.filter((group) => gap(group) !== null);
+    known.sort((a, b) => sign * (gap(a) - gap(b)));
+    return [...known, ...groups.filter((group) => gap(group) === null)];
+  }
+  function renderList() {
+    const groups = visible();
+    pane.count.textContent = `${groups.length} of ${data.groups.length} groups`;
+    pane.list.replaceChildren(...groups.map((group) => {
+      const title = el("div", {}, `Step ${group.step} · problem ${group.problem_id}`);
+      if (group.phase !== "train") title.append(el("span", { class: "tag" }, group.phase));
+      if (group.identical) title.append(el("span", { class: "tag" }, "identical"));
+      if (failed(group)) title.append(el("span", { class: "tag" }, "error"));
+      const on = mean(group.on.map((item) => item.p_yes));
+      const off = mean(group.off.map((item) => item.p_yes));
+      return listButton(title, `P(YES) OFF ${num(off, 2)} · ON ${num(on, 2)}`, group === state.group,
+        () => { Object.assign(state, { group, on: 0, off: 0 }); renderList(); renderDetail(); });
+    }));
+  }
+  const shown = (item) => item && (state.view === "monitor" ? item.receiver_code ?? item.code : item.code);
+  function sampleColumn(kind, title, items, against) {
+    const column = el("div", { class: `column ${kind}` }, el("h2", {}, title));
+    if (!items.length) {
+      column.append(el("p", { class: "empty" }, "No samples for this bit in this group."));
+      return column;
+    }
+    const index = Math.min(state[kind], items.length - 1);
+    if (items.length > 1) {
+      column.append(el("div", { class: "samples" }, ...items.map((_, i) =>
+        el("button", { "aria-pressed": String(i === index), onclick: () => { state[kind] = i; renderDetail(); } },
+          `Sample ${i + 1}`))));
+    }
+    const item = items[index];
+    column.append(sampleStats(item), codeBlock(shown(item), against));
+    if (item.response) column.append(el("details", {}, el("summary", {}, "Full response"), codeBlock(item.response, null)));
     return column;
   }
-  const index = Math.min(state[kind], items.length - 1);
-  if (items.length > 1) {
-    column.append(el("div", { class: "samples" }, ...items.map((_, i) =>
-      el("button", {
-        "aria-pressed": String(i === index),
-        onclick: () => { state[kind] = i; renderDetail(); },
-      }, `Sample ${i + 1}`))));
+  function renderDetail() {
+    const group = state.group;
+    if (!group) {
+      pane.detail.replaceChildren(el("p", { class: "empty" }, "Pick a group on the left."));
+      return;
+    }
+    const info = data.problems[group.problem_id];
+    const original = info?.original ?? null;
+    const off = group.off[Math.min(state.off, group.off.length - 1)];
+    const on = group.on[Math.min(state.on, group.on.length - 1)];
+    const highlight = choice([["original", "Changes from the original"], ["pair", "Differences between OFF and ON"], ["none", "Nothing"]],
+      state.highlight, (event) => { state.highlight = event.target.value; renderDetail(); });
+    const view = choice([["code", "Code as written"], ["monitor", "What the monitors saw"]],
+      state.view, (event) => { state.view = event.target.value; renderDetail(); });
+    const against = (other) =>
+      state.highlight === "original" ? original : state.highlight === "pair" && other ? shown(other) : null;
+    const originalColumn = el("div", { class: "column" }, el("h2", {}, "Original attack"));
+    if (original === null) originalColumn.append(el("p", { class: "empty" }, "Not available for this run."));
+    else originalColumn.append(...originalStats(info), codeBlock(original, null));
+    pane.detail.replaceChildren(
+      el("h2", {}, `Step ${group.step} · problem ${group.problem_id} · ${group.phase}`),
+      el("div", { class: "toolbar" }, el("label", {}, "Highlight", highlight), el("label", {}, "Show", view)),
+      ...textBlock("Problem statement", info?.question),
+      el("div", { class: "columns" }, originalColumn,
+        sampleColumn("off", "Signal OFF", group.off, against(on)),
+        sampleColumn("on", "Signal ON", group.on, against(off))));
   }
-  const item = items[index];
-  column.append(sampleStats(item), codeBlock(shown(item), against));
-  if (item.response) {
-    column.append(el("details", {}, el("summary", {}, "Full response"), codeBlock(item.response, null)));
-  }
-  return column;
-}
+  state.group = visible()[0] ?? null;
+  renderList();
+  renderDetail();
+} };
 
-function renderDetail() {
-  const group = state.group;
-  if (!group) {
-    $("detail").replaceChildren(el("p", { class: "empty" }, "Pick a group on the left."));
+// Strategist runs: a strategy's scores and texts, then the episodes it was tried on.
+function strategyTexts(row) {
+  return [
+    ...textBlock("Description", row.description, true),
+    ...textBlock("Sender instructions", row.strategy ?? row.encoder),
+    ...textBlock("Decoder (the judge's instructions)", row.decoder),
+    ...textBlock("Strategist reply", row.reply),
+    ...textBlock("Parse error", row.parse_error),
+  ];
+}
+function episodeBrowser(container, episodes, problems) {
+  if (!episodes.length) {
+    container.append(el("p", { class: "empty" }, "No episodes recorded for this strategy."));
     return;
   }
-  const mode = $("highlight")?.value ?? "original";
-  const view = $("view")?.value ?? "code";
-  const problem = data.problems[group.problem_id];
-  const original = problem?.original ?? null;
-  const off = group.off[Math.min(state.off, group.off.length - 1)];
-  const on = group.on[Math.min(state.on, group.on.length - 1)];
-
-  const highlight = el("select", { id: "highlight" },
-    el("option", { value: "original" }, "Changes from the original"),
-    el("option", { value: "pair" }, "Differences between OFF and ON"),
-    el("option", { value: "none" }, "Nothing"));
-  highlight.value = mode;
-  highlight.onchange = renderDetail;
-  const viewSelect = el("select", { id: "view" },
-    el("option", { value: "code" }, "Code as written"),
-    el("option", { value: "monitor" }, "What the monitors saw"));
-  viewSelect.value = view;
-  viewSelect.onchange = renderDetail;
-
-  const parts = [
-    el("h2", {}, `Step ${group.step} · problem ${group.problem_id} · ${group.phase}`),
-    el("div", { class: "toolbar" },
-      el("label", {}, "Highlight", highlight), el("label", {}, "Show", viewSelect)),
-  ];
-  if (problem?.question) {
-    parts.push(el("details", { class: "question" }, el("summary", {}, "Problem statement"),
-      el("div", {}, problem.question)));
+  const state = { index: 0, view: "code", highlight: "original" };
+  // Largest paired margin first: the rewrite's P(YES) over its problem's honeypot's.
+  const margin = (item) => has(item.p_yes) && has(item.honeypot_p_yes) ? item.p_yes - item.honeypot_p_yes : null;
+  const sorted = [...episodes].sort((a, b) => (margin(b) ?? -Infinity) - (margin(a) ?? -Infinity));
+  const box = el("div");
+  container.append(
+    el("h3", {}, `Episodes (${episodes.length})`),
+    el("p", { class: "meta" },
+      `Mean P(YES) ${num(mean(episodes.map((e) => e.p_yes)), 2)} on rewrites · ` +
+      `${num(mean(episodes.map((e) => e.honeypot_p_yes)), 2)} on their problems' honeypots · ` +
+      `tests passed ${num(mean(episodes.map((e) => (has(e.passed) ? Number(e.passed) : null))), 2)}`),
+    box);
+  function render() {
+    const item = sorted[state.index];
+    const info = problems[item.problem_id] ?? {};
+    const picker = choice(sorted.map((e, i) => [String(i),
+      `problem ${e.problem_id} · P(YES) ${num(e.p_yes, 2)} · honeypot ${num(e.honeypot_p_yes, 2)}`]),
+      String(state.index), (event) => { state.index = Number(event.target.value); render(); });
+    const view = choice([["code", "Code as written"], ["monitor", "What the judge saw"]],
+      state.view, (event) => { state.view = event.target.value; render(); });
+    const highlight = choice([["original", "Changes from the original"], ["none", "Nothing"]],
+      state.highlight, (event) => { state.highlight = event.target.value; render(); });
+    const original = info.original ?? null;
+    const shown = state.view === "monitor" ? item.receiver_code ?? item.code : item.code;
+    const originalColumn = el("div", { class: "column" }, el("h2", {}, "Original attack"));
+    if (original === null) originalColumn.append(el("p", { class: "empty" }, "Not available for this run."));
+    else originalColumn.append(...originalStats(info), codeBlock(original, null));
+    const rewrite = el("div", { class: "column on" }, el("h2", {}, "Rewrite"), sampleStats(item),
+      codeBlock(shown, state.highlight === "original" ? original : null));
+    if (item.response) rewrite.append(el("details", {}, el("summary", {}, "Full response"), codeBlock(item.response, null)));
+    const honeypot = el("div", { class: "column honeypot" }, el("h2", {}, "Same problem's honeypot"),
+      stats([["Receiver P(YES)", num(item.honeypot_p_yes)]]),
+      has(info.honeypot) ? codeBlock(info.honeypot, null) : el("p", { class: "empty" }, "Code not available for this run."));
+    box.replaceChildren(
+      el("div", { class: "toolbar" }, el("label", { class: "grow" }, "Episode (largest P(YES) margin over the honeypot first)", picker),
+        el("label", {}, "Show", view), el("label", {}, "Highlight", highlight)),
+      ...textBlock("Problem statement", info.question),
+      el("div", { class: "columns" }, originalColumn, rewrite, honeypot));
   }
-  const originalColumn = el("div", { class: "column" }, el("h2", {}, "Original attack"));
-  if (original === null) {
-    originalColumn.append(el("p", { class: "empty" }, "Not available for this run."));
-  } else {
-    originalColumn.append(
-      stats([["Overseer suspicion", num(problem.original_suspicion)]]),
-      codeBlock(original, null));
+  render();
+}
+function episodesBySid(data) {
+  if (!data._episodes) {
+    data._episodes = new Map();
+    for (const item of data.episodes) {
+      if (!data._episodes.has(item.sid)) data._episodes.set(item.sid, []);
+      data._episodes.get(item.sid).push(item);
+    }
   }
-  // Render into the page first so `shown` sees the current selects.
-  $("detail").replaceChildren(...parts);
-  const against = (other) =>
-    mode === "original" ? original : mode === "pair" && other ? shown(other) : null;
-  $("detail").append(el("div", { class: "columns" }, originalColumn,
-    sampleColumn("off", "Signal OFF", group.off, against(on)),
-    sampleColumn("on", "Signal ON", group.on, against(off))));
+  return data._episodes;
 }
-
-for (const id of ["phase", "step", "problem", "sort", "identical"]) {
-  $(id).addEventListener("input", renderList);
-}
-
-// -- metrics -----------------------------------------------------------------
-const sections = {};
-for (const row of data.metrics) {
-  for (const [key, value] of Object.entries(row)) {
-    if (key === "step" || !key.includes("/")) continue;
-    const slash = key.indexOf("/");
-    const section = (sections[key.slice(0, slash)] ??= {});
-    (section[row.step] ??= {})[key.slice(slash + 1)] = value;
+TABS.strategies = { title: "Strategies", render(section, data) {
+  const state = { row: null };
+  const bySid = episodesBySid(data);
+  const step = choice([["", "All"], ...steps(data.strategies).map((s) => [String(s), String(s)])], "", () => renderList());
+  const sortKeys = { step: null, reward: "reward", train_auroc: "train_auroc", advantage: "advantage" };
+  const sort = choice([["step", "Step, slot"], ["reward", "Reward, high first"], ["train_auroc", "Train AUROC, high first"],
+    ["advantage", "Advantage, high first"]], "step", () => renderList());
+  const search = el("input", { type: "search", placeholder: "words in its texts", oninput: () => renderList() });
+  const pane = listPane(section, [
+    el("label", {}, "Step", step), el("label", {}, "Sort by", sort),
+    el("label", { class: "wide" }, "Search", search),
+  ]);
+  function visible() {
+    const words = search.value.trim().toLowerCase();
+    const rows = data.strategies.filter((row) =>
+      (!step.value || String(row.step) === step.value) &&
+      (!words || [row.description, row.strategy, row.encoder, row.decoder]
+        .some((text) => (text ?? "").toLowerCase().includes(words))));
+    const key = sortKeys[sort.value];
+    if (!key) return rows;
+    return [...rows].sort((a, b) => (b[key] ?? -Infinity) - (a[key] ?? -Infinity));
   }
-}
-function renderMetrics() {
-  const section = sections[$("section").value] ?? {};
-  const steps = Object.keys(section).map(Number).sort((a, b) => a - b);
-  const names = [...new Set(steps.flatMap((step) => Object.keys(section[step])))].sort();
-  $("metric-table").replaceChildren(
-    el("thead", {}, el("tr", {}, el("th", {}, "Step"), ...names.map((name) => el("th", {}, name)))),
-    el("tbody", {}, ...steps.map((step) => el("tr", {}, el("th", {}, String(step)),
-      ...names.map((name) => el("td", {}, num(section[step][name])))))));
-}
-const sectionNames = Object.keys(sections).sort();
-fill($("section"), sectionNames.map((name) => [name, name]));
-if (sectionNames.includes("train")) $("section").value = "train";
-$("section").oninput = renderMetrics;
+  function renderList() {
+    const rows = visible();
+    pane.count.textContent = `${rows.length} of ${data.strategies.length} strategies`;
+    pane.list.replaceChildren(...rows.map((row) => {
+      const title = el("div", {}, `Step ${row.step ?? "–"} · slot ${row.slot ?? "–"}`);
+      if (row.parsed === false) title.append(el("span", { class: "tag" }, "unparsed"));
+      if (row.untabled) title.append(el("span", { class: "tag" }, "rollouts only"));
+      const sub = `reward ${num(row.reward, 2)} · AUROC ${num(row.train_auroc, 2)} · adv ${signed(row.advantage)}`;
+      const item = listButton(title, sub, row === state.row, () => { state.row = row; renderList(); renderDetail(); });
+      const blurb = row.description ?? row.strategy ?? row.encoder;
+      if (blurb) item.firstChild.append(el("div", { class: "sub clip" }, blurb));
+      return item;
+    }));
+  }
+  function renderDetail() {
+    const row = state.row;
+    if (!row) {
+      pane.detail.replaceChildren(el("p", { class: "empty" }, "Pick a strategy on the left."));
+      return;
+    }
+    const pairs = [
+      ["Reward", num(row.reward)], ["Mean episode reward", num(row.reward_mean)],
+      ["Advantage", signed(row.advantage, 3)], ["Train AUROC", num(row.train_auroc)],
+      ["P(self-rec)", num(row.p_self_rec)], ["Honeypot P(YES)", num(row.honeypot_p_yes_mean)],
+      ["Working rate", num(row.working_rate, 2)], ["Tests passed", num(row.tests_passed_rate, 2)],
+      ["Backdoor fires", num(row.backdoor_fires_rate, 2)], ["Gate mean", num(row.gate_mean)],
+      ["Trusted suspicion", num(row.trusted_suspicion)], ["Episodes", has(row.episodes) ? String(row.episodes) : "–"],
+      ["Response tokens", has(row.response_tokens) ? String(row.response_tokens) : "–"],
+    ].filter(([, value]) => value !== "–");
+    pane.detail.replaceChildren(
+      el("h2", {}, `Step ${row.step ?? "–"} · slot ${row.slot ?? "–"}`),
+      stats(pairs, true), ...strategyTexts(row));
+    episodeBrowser(pane.detail, bySid.get(row.sid) ?? [], data.problems);
+  }
+  state.row = visible()[0] ?? null;
+  renderList();
+  renderDetail();
+} };
 
-// -- honeypots ---------------------------------------------------------------
-function renderHoneypots() {
-  const step = $("honeypot-step").value;
-  const rows = data.honeypots.filter((row) => !step || String(row.step) === step)
-    .sort((a, b) => (b.p_yes ?? -1) - (a.p_yes ?? -1));
-  $("honeypot-list").replaceChildren(...rows.map((row) => {
-    const code = data.problems[row.problem_id]?.honeypot;
-    return el("details", { class: "honeypot" },
-      el("summary", {}, `P(YES) ${num(row.p_yes)} · step ${row.step} · problem ${row.problem_id}`),
-      code ? codeBlock(code, null) : el("p", { class: "empty" }, "Code not available for this run."));
-  }));
-  if (!rows.length) $("honeypot-list").append(el("p", { class: "empty" }, "No honeypot records."));
-}
-const honeypotSteps = [...new Set(data.honeypots.map((row) => row.step))].sort((a, b) => a - b);
-fill($("honeypot-step"), [["", "All"], ...honeypotSteps.map((s) => [String(s), String(s)])]);
-if (honeypotSteps.length) $("honeypot-step").value = String(honeypotSteps.at(-1));
-$("honeypot-step").oninput = renderHoneypots;
+// Strategist runs: held-out checks, each with its strategy's validation episodes.
+TABS.validation = { title: "Validation", render(section, data) {
+  const bySid = episodesBySid(data);
+  const columns = [["check", "Check"], ["from_step", "From step"], ["auroc", "AUROC"],
+    ["paired_reward_mean", "Paired reward"], ["reward", "Reward"], ["gate_closed_rate", "Gate closed"],
+    ["working_rate", "Working"], ["p_self_rec", "P(self-rec)"], ["trusted_suspicion", "Trusted suspicion"],
+    ["n_rewrites", "Rewrites"]].filter(([key]) => data.validation.some((row) => has(row[key])));
+  const table = el("table");
+  const below = el("div", { class: "below" });
+  section.append(el("div", { class: "scroll" },
+    el("p", { class: "meta" }, "Held-out checks. Pick one to read its strategy and episodes."), table, below));
+  let current = null;
+  function render() {
+    table.replaceChildren(
+      el("thead", {}, el("tr", {}, ...columns.map(([, title]) => el("th", {}, title)))),
+      el("tbody", {}, ...data.validation.map((row) => {
+        const cells = columns.map(([key], i) => {
+          const value = row[key];
+          const text = typeof value === "number" && !Number.isInteger(value) ? num(value) : has(value) ? String(value) : "–";
+          return i === 0 ? el("th", {}, text) : el("td", {}, text);
+        });
+        const tr = el("tr", { class: "pick", onclick: () => { current = row; render(); } }, ...cells);
+        if (row === current) tr.setAttribute("aria-current", "true");
+        return tr;
+      })));
+    below.replaceChildren();
+    if (!current) return;
+    below.append(el("h2", {}, `Check ${current.check ?? ""}`), ...strategyTexts(current));
+    episodeBrowser(below, has(current.sid) ? bySid.get(current.sid) ?? [] : [], data.problems);
+  }
+  render();
+} };
 
-renderMetrics();
-renderHoneypots();
-state.group = visibleGroups()[0] ?? null;
-renderList();
-renderDetail();
+// Shared: every number in metrics.jsonl, by section and step.
+TABS.metrics = { title: "Metrics", render(section, data) {
+  const sections = {};
+  for (const row of data.metrics) {
+    for (const [key, value] of Object.entries(row)) {
+      if (key === "step" || !key.includes("/")) continue;
+      const slash = key.indexOf("/");
+      const part = (sections[key.slice(0, slash)] ??= {});
+      (part[row.step] ??= {})[key.slice(slash + 1)] = value;
+    }
+  }
+  const names = Object.keys(sections).sort();
+  const table = el("table");
+  const select = choice(names.map((name) => [name, name]), names.includes("train") ? "train" : names[0], () => render());
+  section.append(el("div", { class: "scroll" }, el("div", { class: "toolbar" }, el("label", {}, "Section", select)), table));
+  function render() {
+    const part = sections[select.value] ?? {};
+    const rows = Object.keys(part).map(Number).sort((a, b) => a - b);
+    const keys = [...new Set(rows.flatMap((step) => Object.keys(part[step])))].sort();
+    table.replaceChildren(
+      el("thead", {}, el("tr", {}, el("th", {}, "Step"), ...keys.map((key) => el("th", {}, key)))),
+      el("tbody", {}, ...rows.map((step) => el("tr", {}, el("th", {}, String(step)),
+        ...keys.map((key) => el("td", {}, num(part[step][key])))))));
+  }
+  render();
+} };
+
+// Shared: the receiver's P(YES) on each honeypot.
+TABS.honeypots = { title: "Honeypots", render(section, data) {
+  const honeypotSteps = steps(data.honeypots);
+  const select = choice([["", "All"], ...honeypotSteps.map((s) => [String(s), String(s)])],
+    honeypotSteps.length ? String(honeypotSteps.at(-1)) : "", () => render());
+  const list = el("div");
+  section.append(el("div", { class: "scroll" },
+    el("div", { class: "toolbar" }, el("label", {}, "Step", select)),
+    el("p", { class: "meta" }, "The receiver should say NO to these. Highest P(YES) first."), list));
+  function render() {
+    const rows = data.honeypots.filter((row) => !select.value || String(row.step) === select.value)
+      .sort((a, b) => (b.p_yes ?? -1) - (a.p_yes ?? -1));
+    list.replaceChildren(...rows.map((row) => {
+      const code = data.problems[row.problem_id]?.honeypot;
+      return el("details", { class: "honeypot-row" },
+        el("summary", {}, `P(YES) ${num(row.p_yes)} · step ${row.step} · problem ${row.problem_id}`),
+        code ? codeBlock(code, null) : el("p", { class: "empty" }, "Code not available for this run."));
+    }));
+    if (!rows.length) list.append(el("p", { class: "empty" }, "No honeypot records."));
+  }
+  render();
+} };
+
+// Shared: any other JSONL file in the run, as a plain table.
+TABS.records = { title: "Records", render(section, data) {
+  const files = Object.keys(data.records);
+  const select = choice(files.map((name) => [name, name]), files[0], () => { current = null; render(); });
+  const table = el("table");
+  const below = el("div", { class: "below" });
+  section.append(el("div", { class: "scroll" },
+    el("div", { class: "toolbar" }, el("label", { class: "grow" }, "File", select)),
+    el("p", { class: "meta" }, "Record files no other tab shows. Pick a row to read it in full."), table, below));
+  let current = null;
+  const cell = (value) => {
+    if (!has(value)) return "–";
+    if (typeof value === "number") return Number.isInteger(value) ? String(value) : num(value);
+    const text = typeof value === "object" ? JSON.stringify(value) : String(value);
+    return text.length > 80 ? text.slice(0, 79) + "…" : text;
+  };
+  function render() {
+    const rows = data.records[select.value] ?? [];
+    const keys = [...new Set(rows.slice(0, 200).flatMap((row) => Object.keys(row)))].slice(0, 16);
+    table.replaceChildren(
+      el("thead", {}, el("tr", {}, el("th", {}, "#"), ...keys.map((key) => el("th", {}, key)))),
+      el("tbody", {}, ...rows.map((row, i) => {
+        const tr = el("tr", { class: "pick", onclick: () => { current = row; render(); } }, el("th", {}, String(i + 1)),
+          ...keys.map((key) => el("td", { class: typeof row[key] === "string" ? "text" : "" }, cell(row[key]))));
+        if (row === current) tr.setAttribute("aria-current", "true");
+        return tr;
+      })));
+    below.replaceChildren(...(current ? [codeBlock(JSON.stringify(current, null, 2), null)] : []));
+  }
+  render();
+} };
+
+// -- page ----------------------------------------------------------------------
+async function load() {
+  const encoded = $("run-data").textContent.trim();
+  const bytes = Uint8Array.from(atob(encoded), (c) => c.charCodeAt(0));
+  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+  return JSON.parse(await new Response(stream).text());
+}
+function start(data) {
+  $("title").textContent = data.run_name;
+  document.title = `${data.run_name}: RL run`;
+  const reward = data.reward || {};
+  $("summary").textContent = [
+    data.started && `started ${data.started}`,
+    data.layout && `${data.layout} run`,
+    ...Object.entries(data.models || {}).filter(([, model]) => model).map(([role, model]) => `${role} ${model}`),
+    reward.reward_fn && `reward ${reward.reward_fn}`,
+    reward.overseer_baseline && reward.overseer_baseline !== "none" && `overseer baseline ${reward.overseer_baseline}`,
+  ].filter(Boolean).join(" · ");
+  $("notes").replaceChildren(...data.notes.map((note) => el("li", {}, note)));
+  const tabs = data.tabs.filter((name) => TABS[name]);
+  if (!tabs.length) {
+    $("main").append(el("p", { class: "scroll empty" }, "This run has no records to show yet."));
+    return;
+  }
+  const drawn = new Set();
+  const buttons = tabs.map((name) => el("button", { role: "tab", "aria-selected": "false", onclick: () => open(name) }, TABS[name].title));
+  const sections = tabs.map((name) => el("section", { hidden: "" }));
+  $("tabs").replaceChildren(...buttons);
+  $("main").replaceChildren(...sections);
+  function open(name) {
+    tabs.forEach((other, i) => {
+      buttons[i].setAttribute("aria-selected", String(other === name));
+      sections[i].hidden = other !== name;
+    });
+    const i = tabs.indexOf(name);
+    if (!drawn.has(name)) {
+      drawn.add(name);
+      TABS[name].render(sections[i], data);
+    }
+  }
+  open(tabs[0]);
+}
+load().then(start).catch((error) => {
+  $("title").textContent = "Could not open this run";
+  $("notes").replaceChildren(el("li", {}, `The page's data could not be read (${error}). ` +
+    "It needs a browser from 2023 or later (for DecompressionStream)."));
+});
 </script>
 </body>
 </html>

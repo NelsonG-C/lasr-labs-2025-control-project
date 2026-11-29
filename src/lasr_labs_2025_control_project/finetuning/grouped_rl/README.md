@@ -10,7 +10,8 @@ The library now also drives the HiPT replication. How to run it is in
   (in-context search, `icrl.py`), which both record through `records.py`.
 - Rewards are in `rewards.py` (formulas below), APPS grading in `sandbox.py`, the
   monitors' code view in `channels.py`, Tinker clients in `tinker_backend.py`, and
-  `viewer.py` builds `run_view.html` from a run's records.
+  `viewer.py` builds `run_view.html` from a run's records, with a layout per kind of run
+  (`LAYOUTS`); `close_run` writes it for every run.
 
 ## HiPT probability reward
 

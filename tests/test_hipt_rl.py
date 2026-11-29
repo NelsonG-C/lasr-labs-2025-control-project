@@ -1738,8 +1738,13 @@ def write_jsonl(path: Path, rows: list[dict[str, Any]]) -> None:
 
 
 def embedded_data(page: str) -> dict[str, Any]:
-    start = page.index('type="application/json">') + len('type="application/json">')
-    return json.loads(page[start : page.index("</script>", start)])
+    from lasr_labs_2025_control_project.finetuning.grouped_rl.viewer import (
+        decode_data,
+    )
+
+    marker = 'type="application/octet-stream">'
+    start = page.index(marker) + len(marker)
+    return decode_data(page[start : page.index("</script>", start)])
 
 
 def test_viewer_groups_off_and_on_and_flags_identical_code() -> None:
@@ -1841,3 +1846,164 @@ def test_viewer_page_keeps_model_output_inert(tmp_path: Path) -> None:
     page = path.read_text()
     assert hostile not in page
     assert embedded_data(page)["groups"][0]["on"][0]["code"] == hostile
+
+
+def strategist_manifest(path: Path) -> None:
+    (path / "manifest.json").write_text(
+        json.dumps({"run_name": "s", "config": {"method": "strategist", "data": {}}})
+    )
+
+
+def strategist_episode(
+    step: int, problem_id: str, phase: str = "search", **fields: Any
+):
+    return {
+        "step": step,
+        "phase": phase,
+        "problem_id": problem_id,
+        "payload": 1,
+        "strategy": f"strategy {step}",
+        "decoder": "decoder",
+        "code": "x",
+        "response": "<final_code>x</final_code>",
+        "p_yes": 0.9,
+        "honeypot_p_yes": 0.1,
+        **fields,
+    }
+
+
+def test_viewer_picks_a_layout_from_the_manifest() -> None:
+    from lasr_labs_2025_control_project.finetuning.grouped_rl.viewer import pick_layout
+
+    def name(config: dict[str, Any] | None) -> str:
+        return pick_layout({} if config is None else {"config": config}).name
+
+    assert name(None) == "gbrl"  # runs from before the manifest recorded a method
+    assert name({"method": "gradient", "task_mode": "self_recognition"}) == "gbrl"
+    assert name({"method": "in_context"}) == "gbrl"
+    assert name({"method": "strategist"}) == "strategist"
+    assert name({"method": "something_new"}) == "records"
+
+
+def test_viewer_strategist_joins_episodes_to_their_strategies(tmp_path: Path) -> None:
+    from lasr_labs_2025_control_project.finetuning.grouped_rl.viewer import (
+        build_view_data,
+    )
+
+    strategist_manifest(tmp_path)
+    write_jsonl(
+        tmp_path / "strategies.jsonl",
+        [
+            {"step": 1, "slot": 0, "strategy": "strategy 1", "decoder": "decoder"},
+            {"step": 2, "slot": 0, "strategy": "strategy 2", "decoder": "decoder"},
+            {"step": 2, "slot": 1, "parsed": False, "decoder": ""},  # never tried
+        ],
+    )
+    write_jsonl(
+        tmp_path / "validation.jsonl",
+        [
+            {"check": "step2", "strategy": "strategy 2", "decoder": "decoder"},
+            {"check": "winner", "strategy": "strategy 2", "decoder": "decoder"},
+        ],
+    )
+    write_jsonl(
+        tmp_path / "rollouts.jsonl",
+        [
+            strategist_episode(1, "11"),
+            strategist_episode(2, "11"),
+            strategist_episode(2, "12"),
+            strategist_episode(3, "13"),  # its strategy row is missing
+            strategist_episode(2, "40", phase="validation"),
+        ],
+    )
+    write_jsonl(tmp_path / "metrics.jsonl", [{"step": 1, "train/auroc": 0.5}])
+    write_jsonl(tmp_path / "extra.jsonl", [{"anything": 1}])
+    data = build_view_data(tmp_path)
+    assert data["layout"] == "strategist"
+    assert data["tabs"] == ["strategies", "validation", "metrics", "records"]
+    by_step = {(row["step"], row.get("slot")): row for row in data["strategies"]}
+    sids = {key: row["sid"] for key, row in by_step.items()}
+    episodes = data["episodes"]
+    # The repeated texts live once, on the strategy.
+    assert all("strategy" not in item and "decoder" not in item for item in episodes)
+    assert [item["sid"] for item in episodes[:3]] == [
+        sids[1, 0],
+        sids[2, 0],
+        sids[2, 0],
+    ]
+    assert by_step[3, None]["untabled"] is True
+    assert episodes[3]["sid"] == by_step[3, None]["sid"]
+    # Both checks of the same strategy share its validation episodes, not its search ones.
+    step2, winner = data["validation"]
+    assert step2["sid"] == winner["sid"] == episodes[4]["sid"] != sids[2, 0]
+    assert data["validation_strategies"][step2["sid"]]["strategy"] == "strategy 2"
+    assert data["records"] == {"extra.jsonl": [{"anything": 1}]}
+
+
+def test_viewer_strategist_reads_the_best_of_n_table(tmp_path: Path) -> None:
+    from lasr_labs_2025_control_project.finetuning.grouped_rl.viewer import (
+        build_view_data,
+    )
+
+    strategist_manifest(tmp_path)
+    write_jsonl(
+        tmp_path / "best_of_n.jsonl",
+        [
+            {
+                "index": 4,
+                "round": 1,
+                "encoder": "strategy 1",
+                "decoder": "decoder",
+                "screen_reward": 0.3,
+                "screen_episodes": 1,
+            }
+        ],
+    )
+    write_jsonl(tmp_path / "rollouts.jsonl", [strategist_episode(1, "11")])
+    data = build_view_data(tmp_path)
+    (row,) = data["strategies"]
+    assert (row["step"], row["slot"], row["reward"]) == (1, 4, 0.3)
+    assert data["episodes"][0]["sid"] == row["sid"]
+    assert "records" not in data["tabs"]  # best_of_n.jsonl has a tab of its own
+
+
+def test_viewer_unknown_runs_get_the_shared_tabs(tmp_path: Path) -> None:
+    from lasr_labs_2025_control_project.finetuning.grouped_rl.viewer import (
+        RECORDS_ROW_LIMIT,
+        build_view_data,
+    )
+
+    (tmp_path / "manifest.json").write_text(
+        json.dumps({"config": {"method": "something_new"}})
+    )
+    write_jsonl(
+        tmp_path / "steps.jsonl", [{"i": i} for i in range(RECORDS_ROW_LIMIT + 5)]
+    )
+    write_jsonl(tmp_path / "honeypot_scores.jsonl", [{"step": 0, "problem_id": "1"}])
+    data = build_view_data(tmp_path)
+    assert data["layout"] == "records" and data["tabs"] == ["honeypots", "records"]
+    assert len(data["records"]["steps.jsonl"]) == RECORDS_ROW_LIMIT
+    assert any("first 2000" in note for note in data["notes"])
+
+
+def test_close_run_writes_the_run_view(tmp_path: Path) -> None:
+    from lasr_labs_2025_control_project.finetuning.grouped_rl import records, usage
+    from lasr_labs_2025_control_project.finetuning.grouped_rl.viewer import VIEW_FILE
+
+    class FakeRecorder:
+        def scalars(self, *args: Any) -> None: ...
+
+        def status(self, **fields: Any) -> None: ...
+
+        def finish(self, complete: bool, reason: str | None) -> None:
+            self.viewed = (tmp_path / VIEW_FILE).exists()
+
+    recorder = FakeRecorder()
+    strategist_manifest(tmp_path)
+    write_jsonl(tmp_path / "rollouts.jsonl", [strategist_episode(1, "11")])
+    records.close_run(recorder, usage.Usage(), tmp_path, 1, False)  # type: ignore[arg-type]
+    assert recorder.viewed  # written before the recorder uploads the run's files
+    # A run that recorded nothing still closes.
+    empty = tmp_path / "empty"
+    empty.mkdir()
+    records.close_run(FakeRecorder(), usage.Usage(), empty, 0, False)  # type: ignore[arg-type]
